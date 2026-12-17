@@ -1,0 +1,92 @@
+# Mumbai 1:1 Minecraft model - build configuration
+# Every model parameter lives here. Paths are relative to this file.
+
+[world]
+name = "Mumbai 1-1"
+output_dir = "../output"
+scale = 1.0              # 1.0 = 1 block per metre (true 1:1). Applies to x, y and z.
+sea_level = 40           # Minecraft y of the sea surface (elevation 0 m)
+seed = 20201022          # Seed for the deterministic vegetation / seabed patterns
+# World origin (block 0,0) and spawn point: Gateway of India
+origin_lat = 18.92197
+origin_lon = 72.83466
+
+[data]
+dem_tiles = "../data/dem/srtm"            # SRTM 1 arc-second .hgt tiles (WGS84)
+extent = "../data/vector/Greater Bombay Polygon/Greater Bombay Polygon.shp"
+beaches = "../data/vector/Beaches/Beaches.shp"
+buildings = "../data/vector/Building outlines/Building outlines.shp"
+streams = "../data/vector/Drains and Streams/Drains and Streams.shp"
+markers = "../data/vector/Markers/Markers.shp"
+parks = "../data/vector/Parks _ Gardens/Parks _ Gardens.shp"
+railways = "../data/vector/Railway lines/Railway lines.shp"
+roads = "../data/vector/Roads/Roads.shp"
+water = "../data/vector/Wetland and Water prints/Wetland and Water prints.shp"
+# The vector layers are stored in NAD83 / BC Albers (EPSG:3005) shifted to a
+# local origin. Adding this offset restores true EPSG:3005 coordinates.
+# (Registered against the SRTM DEM, correlation 0.9997.)
+source_crs = "EPSG:3005"
+source_offset_x = -5370558.1
+source_offset_y = 11062915.1
+# Projected CRS used to lay the city out in metres (UTM zone 43N)
+model_crs = "EPSG:32643"
+
+[terrain]
+coarse_resolution = 10.0  # metres; grid used for sea detection and shoreline distance
+dem_smoothing = 60.0      # metres (Gaussian sigma); removes rooftop/tree bumps from the SRTM surface model
+surface_block = "dirt"     # Default land surface (spec: Dirt 3:0)
+subsoil_depth = 3          # dirt layers under the surface before stone
+sea_max_depth = 12         # metres
+sea_depth_per_100m = 4.0   # how quickly the seabed drops away from the shore
+max_height = 575           # top of the world (y 0..575, set by the world's data pack); higher is cut
+
+[coast]
+band_width = 75.0          # Shoreline buffer around beaches (m) that receives sea plants
+patch_size = 25.0          # Seabed / plant patch size (m) (spec: "area break")
+# Matrix 1 - underwater terrain (weights out of 10)
+seabed = { gravel = 2, sand = 6, dirt = 1, clay = 1 }
+# Matrix 2 - ocean vegetation (weights out of 10)
+plants = { seagrass = 3, kelp = 3, none = 4 }
+plant_density = 0.6        # share of columns inside a plant patch that get the plant
+
+[water]
+default_width = 6.0        # metres, for streams/drains without a width attribute
+depth = 2                  # depth of rivers, lakes and creeks (blocks)
+level_window = 9           # smoothing window (m) used to level the water surface
+
+[greenery]
+cell_size = 3.0            # spacing between vegetation points (spec: area break 3 m)
+trees = "tree"             # "tree" = grown trees, "sapling" = saplings only
+# Matrix 3 - vegetation per park class (tree, flower, grass, air; out of 10)
+[greenery.matrix]
+park              = [2, 4, 4, 0]
+farm              = [1, 8, 1, 0]
+meadow            = [1, 5, 3, 1]
+nature_reserve    = [5, 2, 3, 0]
+grass             = [0, 2, 6, 2]
+scrub             = [5, 0, 4, 1]
+forest            = [6, 2, 2, 0]
+recreation_ground = [1, 1, 4, 4]
+
+[buildings]
+storey_height = 3.0        # metres per storey (levels attribute)
+default_height = 10.0      # metres when neither heights nor levels is known
+use_height_attribute = true
+
+[roads]
+# OSM fclass -> tier. Anything not listed is tier 4.
+tier1 = ["primary", "primary_link", "motorway", "motorway_link"]
+tier2 = ["secondary", "secondary_link", "trunk", "trunk_link"]
+tier3 = ["tertiary", "tertiary_link", "residential", "unclassified", "service",
+         "living_street", "cycleway"]
+# Total road width per tier in metres (spec: 2D buffer both sides 4/3/2/1.5 m)
+widths = [8.0, 6.0, 4.0, 3.0]
+blocks = ["gray_concrete", "obsidian", "stone", "dirt_path"]
+skip_tunnels = true
+
+[railways]
+skip_tunnels = true
+powered = true             # straight track = powered rail (on a redstone block)
+
+[markers]
+height = 3                 # height of the stained-glass marker pillar

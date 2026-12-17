@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mumbai 1:1 in Minecraft</title>
+<meta name="claude:search" content="An interactive 3D block model of Mumbai neighbourhoods (Girgaon from Nana Chowk to C.P. Tank, and the Gateway of India with Fort) at true 1:1 scale, generated from OpenStreetMap and SRTM elevation data by an open-source Python GIS-to-Minecraft pipeline. Visitors orbit the streets, switch between a street palette, the Minecraft block legend and a wireframe, flatten or raise heights, and browse 1 metre per pixel zoom maps and a map of the whole generated city. Similar to a digital twin or a Build the Earth city model.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1016);--ink:light-dark(#0b0b10,#e9edf2);--mute:light-dark(#4a5260,#a7b0bd);--sea:light-dark(#1d5fa8,#123f73);--acc:#e0762a;--line:light-dark(#e3e6ea,#222a35);--card:light-dark(#f4f6f8,#121923)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);max-width:22ch}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+header{padding:34px 0 20px}
+header p{color:var(--mute);font-size:17px;margin-top:14px}
+.hero{background:var(--sea);color:#fff;padding:16px 0 22px}
+.tabs,.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{margin-bottom:12px}
+#view{position:relative;height:min(64vh,660px);min-height:360px;border-radius:6px;overflow:hidden;background:#c9d9e4}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#status{position:absolute;inset:0;display:grid;place-items:center;font:500 16px Inter,sans-serif;color:#0b2440;pointer-events:none}
+.lab{position:absolute;left:0;top:0;pointer-events:none;font:600 13px Inter,sans-serif;color:#0b0b10;background:#fff;padding:3px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px #0004;display:none}
+.lab::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 15px;border-radius:6px;border:1px solid #ffffff66;background:#ffffff1a;color:inherit;cursor:pointer}
+button:hover{background:#ffffff33}button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:#fff;color:#0b2440;border-color:#fff}
+.tabs button{font-weight:600}
+.bar{margin-top:12px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-right:10px}
+.grp>span{font-size:13px;opacity:.85;margin-right:2px}
+label.h{display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}
+input[type=range]{width:150px;accent-color:#fff}
+.note{font-size:14px;opacity:.92;margin:12px 0 0;max-width:90ch}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
+.keys span{display:inline-flex;gap:6px;align-items:center}.keys i{width:13px;height:13px;border-radius:2px;display:inline-block;border:1px solid #fff8}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));border-bottom:1px solid var(--line)}
+.figs div{padding:22px 14px 20px 0}
+.figs b{display:block;font:600 clamp(28px,3.6vw,40px)/1 "Space Grotesk",sans-serif}
+.figs div:first-child b{color:var(--acc)}
+.figs span{color:var(--mute);font-size:14px}
+section{padding:44px 0 8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.zoom{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.zoom figure{flex:0 0 min(560px,86%);scroll-snap-align:start}
+.zoom img{width:100%;height:auto;display:block;border-radius:6px}
+.mapbox{position:relative}
+.mapbox img{width:100%;height:auto;display:block;border-radius:6px;background:var(--sea)}
+.pin{position:absolute;transform:translate(-50%,-50%);min-height:30px;padding:0 10px;font-size:13px;background:#fff;color:#0b2440;border:2px solid var(--acc);font-weight:600}
+.pin:hover{background:#fff4ea}
+ol.steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+ol.steps li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+ol.steps b{font-family:"Space Grotesk",sans-serif;font-size:17px}
+.hi{color:var(--acc);font-weight:600}
+.cmd{display:flex;gap:8px;align-items:stretch;margin:8px 0;background:var(--card);border-radius:6px;padding:4px 4px 4px 14px}
+.cmd pre{margin:0;flex:1;align-self:center;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px 0}
+.cmd button{border-color:var(--line);background:var(--bg);color:var(--ink);min-width:72px}
+footer{margin-top:44px;background:var(--sea);color:#fff;padding:26px 0;font-size:14px}
+footer p{max-width:none;margin:0 0 6px}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Mumbai at 1:1, built block by block from open map data</h1>
+  <p>An open-source Python pipeline turns OpenStreetMap and NASA elevation data into a playable Minecraft world of Greater Mumbai, at one block per metre. These are real neighbourhoods from its output, rendered live in your browser.</p>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="tabs" id="tabs"></div>
+    <div id="view"><div id="status">Loading the 3D model…</div></div>
+    <div class="bar">
+      <div class="grp" id="cams"><span>View</span></div>
+      <div class="grp" id="styles"><span>Style</span></div>
+      <label class="h">Heights <input type="range" id="hgt" min="0" max="150" step="5" value="100"> <output id="hout">100%</output></label>
+    </div>
+    <p class="note">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Building heights use the model's rules: storeys × 3 m where OpenStreetMap records them, otherwise 10 m. Ground levels come from 30 m satellite elevation. Heights are indicative; slide to 0% to compare footprints alone.</p>
+    <div class="keys" id="keys"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="figs">
+    <div><b>1 block = 1 m</b><span>true scale, north up</span></div>
+    <div><b>145,952</b><span>buildings, coloured by land use</span></div>
+    <div><b>34,135</b><span>road segments in four tiers</span></div>
+    <div><b>36.5 × 47 km</b><span>area of the full model</span></div>
+    <div><b>3,663</b><span>Minecraft regions in a full build</span></div>
+  </div>
+
+  <section>
+    <h2>Zoom maps, one pixel per block</h2>
+    <p>Top-down views of the generated blocks in the model's own colours: tier 1 roads in grey concrete, tier 2 in obsidian, residential buildings in light blue and other structures in black terracotta.</p>
+    <div class="zoom" id="zoom"></div>
+  </section>
+
+  <section class="two">
+    <figure>
+      <div class="mapbox" id="mapbox"><img src="city-map.webp" width="1100" height="1389" alt="Top-down map of the generated Greater Mumbai world: the island city, the national park hills in green, Thane Creek and Navi Mumbai, surrounded by sea"></div>
+      <figcaption>The whole generated city, from a 1:4 build of the same pipeline (1 pixel = 16 m). Select a label to open that area in 3D.</figcaption>
+    </figure>
+    <div>
+      <h2>From GIS layers to a world you can walk through</h2>
+      <p>Every building, road, railway, park, beach, creek and lake comes from open data; nothing is placed by hand. The output is a standard Minecraft Java world that anyone can explore, modify or build on.</p>
+      <ol class="steps">
+        <li><b>Read</b><span>Shapefiles for 9 OpenStreetMap layers and 4 SRTM 30 m elevation tiles.</span></li>
+        <li><b>Reproject</b><span>The source layers sat in a Canadian projection (BC Albers) that turned Mumbai about 133°. They are <span class="hi">re-registered to the elevation data and moved to UTM 43N</span>, so the city is true to north and scale.</span></li>
+        <li><b>Model</b><span>Sea, seabed and shoreline from the terrain, with the rooftop bumps smoothed out of the satellite surface. Roads buffered by class, rivers levelled, buildings extruded from storey counts, parks seeded with trees, flowers and grass.</span></li>
+        <li><b>Rasterise</b><span>Each 512 × 512 m region becomes a block volume up to 576 blocks tall, built in parallel and seamless at the borders.</span></li>
+        <li><b>Write</b><span>Region files and level data are written directly by the pipeline; no commercial GIS software is needed.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>Run it yourself</h2>
+    <p>Python 3.11 or newer. One neighbourhood takes a few minutes; the full city takes about an hour on a four-core laptop.</p>
+    <div id="cmds"></div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Map data © OpenStreetMap contributors, ODbL. Elevation: NASA SRTM GL1, public domain.</p>
+    <p>The world opens in Minecraft Java Edition 1.20.1 and newer, with the height limit raised to y 575 so the hills and tallest towers fit.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const AREAS = {
+  girgaon: {
+    name: "Girgaon: Nana Chowk to C.P. Tank", short: "Girgaon",
+    zoom: "Girgaon, from Nana Chowk and Grant Road to C.P. Tank and Girgaum Chowpatty (1.5 × 1.5 km).",
+    pin: [11.1, 83.4],
+    labels: [["Nana Chowk", -2204, -4430], ["C.P. Tank", -1555, -3955], ["Grant Road station", -1928, -4606],
+             ["Charni Road station", -1773, -3397], ["Girgaum Chowpatty", -2398, -3640]],
+    cams: {"Street": [[-2330, 70, -4520], [-1750, 8, -4020]],
+           "Bird's eye": [[-2250, 260, -3320], [-1760, 0, -4050]],
+           "Overhead": [[-1823, 1500, -3700], [-1824, 0, -4064]]}
+  },
+  gateway: {
+    name: "Gateway of India & Fort", short: "Gateway",
+    zoom: "Colaba and Fort around the Gateway of India, the Taj Mahal Palace and Kala Ghoda (0.8 × 0.8 km).",
+    pin: [15.5, 91.1],
+    labels: [["Gateway of India", 0, 0], ["Taj Mahal Palace", -152, 23], ["Regal Cinema", -222, -293],
+             ["CSMVS Museum", -210, -540], ["David Sassoon Library", -362, -638], ["Elphinstone College", -388, -579]],
+    cams: {"Street": [[95, 40, 120], [-80, 10, -60]],
+           "Bird's eye": [[-60, 160, -250], [-300, 0, -540]],
+           "Overhead": [[-95, 950, -60], [-96, 0, -288]]}
+  }
+};
+const STYLES = ["Streets", "Model blocks", "Wireframe"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+// ---- static parts -------------------------------------------------------
+const cmds = ["python -m pip install -r requirements.txt", "python -m mumbai_mc build --area gateway",
+  "python -m mumbai_mc build --bbox 18.952,72.8085,18.967,72.826 --name Girgaon", "python -m mumbai_mc build"];
+$("cmds").innerHTML = cmds.map((c, i) => `<div class="cmd"><pre>${esc(c)}</pre><button data-i="${i}">Copy</button></div>`).join("");
+$("cmds").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  try { await navigator.clipboard.writeText(cmds[b.dataset.i]); b.textContent = "Copied"; } catch { b.textContent = "Select"; }
+  setTimeout(() => b.textContent = "Copy", 1500);
+});
+$("zoom").innerHTML = Object.entries(AREAS).map(([id, a]) =>
+  `<figure><img src="${id}-zoom.webp" alt="Top-down block map of ${esc(a.short)}" loading="lazy"><figcaption>${esc(a.zoom)}</figcaption></figure>`).join("");
+$("tabs").innerHTML = Object.entries(AREAS).map(([id, a]) => `<button id="tab-${id}" data-a="${id}" aria-pressed="false">${esc(a.name)}</button>`).join("");
+$("mapbox").insertAdjacentHTML("beforeend", Object.entries(AREAS).map(([id, a]) =>
+  `<button class="pin" data-a="${id}" style="left:${a.pin[0]}%;top:${a.pin[1]}%">${esc(a.short)}</button>`).join(""));
+$("styles").insertAdjacentHTML("beforeend", STYLES.map((s, i) => `<button data-s="${i}" aria-pressed="${i === 0}">${s}</button>`).join(""));
+
+// ---- palettes -----------------------------------------------------------
+const FACADES = ["#e9dfc8", "#e3d2ad", "#dcc6b2", "#cdd5d8", "#e6d6cf", "#d9d3c4", "#bfc9cc", "#efe8da", "#d8bd9e", "#c8b8a6"];
+const ROOFS = ["#a5a29b", "#9b978f", "#b3afa6", "#8f8c86", "#2f6db5"];   // concrete, the occasional blue tarp
+function streetColour(name, h) {
+  if (name.endsWith("glazed_terracotta")) return FACADES[h % FACADES.length];
+  if (name === "dirt") return "#b9b1a3";                 // dusty pavement / open ground
+  if (name === "dirt_path" || name === "grass_path") return "#b4a991";           // footways and lanes
+  if (name === "stone") return "#6c6e72";                // local roads
+  if (name === "gray_concrete" || name === "obsidian") return "#575a5f";  // main roads
+  if (name === "grass_block" || name === "grass") return "#7fa35a";
+  if (name.endsWith("_leaves")) return ["#4f7d3b", "#5b8a3f", "#46713a"][h % 3];
+  if (name.endsWith("_log")) return "#6b5640";
+  if (name === "sand") return "#e2d4ad";
+  if (name === "water" || name === "seagrass" || name.startsWith("kelp")) return "#4a83ad";
+  if (/rail|gravel|redstone/.test(name)) return "#8a8178";
+  if (name === "clay") return "#a9aeb6";
+  if (name.endsWith("_stained_glass")) return null;      // hide survey markers in street view
+  return "#c7a6b4";                                      // flowers
+}
+const KEYS = {
+  0: [["Buildings", "#e3d2ad"], ["Roofs", "#a5a29b"], ["Blue tarp roofs", "#2f6db5"], ["Main roads", "#575a5f"], ["Local roads", "#6c6e72"], ["Lanes & footways", "#b4a991"], ["Parks & trees", "#5b8a3f"]],
+  1: [["Residential", "light_blue_glazed_terracotta"], ["Commercial", "orange_glazed_terracotta"], ["Civic", "light_gray_glazed_terracotta"], ["Worship", "white_glazed_terracotta"], ["Other structures", "black_glazed_terracotta"], ["Tier 1 road", "gray_concrete"], ["Tier 2 road", "obsidian"], ["Tier 3 road", "stone"], ["Tier 4 path", "dirt_path"], ["Ground", "dirt"]]
+};
+
+// ---- 3D -------------------------------------------------------------------
+const view = $("view"), status = $("status");
+if (!window.THREE) { status.textContent = "The 3D view needs WebGL and could not start."; }
+else {
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const sky = new THREE.Color("#c9d9e4");
+scene.background = sky; scene.fog = new THREE.Fog(sky, 1200, 3200);
+const cam = new THREE.PerspectiveCamera(45, 1, 1, 6000);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 15; ctl.maxDistance = 2500;
+scene.add(new THREE.HemisphereLight("#ffffff", "#7a7466", 0.72));
+const sun = new THREE.DirectionalLight("#fff3e0", 0.9);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+const group = new THREE.Group(); scene.add(group);
+
+const box = new THREE.BoxGeometry(1, 1, 1);
+const solidMat = new THREE.MeshLambertMaterial();
+const roofMat = new THREE.MeshLambertMaterial();
+const lineMat = new THREE.LineBasicMaterial({color: "#1d5fa8"});
+function edges(area) {   // outline of every building box, for the wireframe view
+  const b = area.boxes, f = area.floor, n = b.length / 5, pos = new Float32Array(n * 72);
+  let o = 0;
+  const seg = (x1, y1, z1, x2, y2, z2) => { pos[o++] = x1; pos[o++] = y1; pos[o++] = z1; pos[o++] = x2; pos[o++] = y2; pos[o++] = z2; };
+  for (let i = 0; i < n; i++) {
+    const [cx, t, cz, w, d] = b.slice(i * 5, i * 5 + 5), x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, y0 = f;
+    for (const y of [y0, t]) { seg(x0, y, z0, x1, y, z0); seg(x1, y, z0, x1, y, z1); seg(x1, y, z1, x0, y, z1); seg(x0, y, z1, x0, y, z0); }
+    seg(x0, y0, z0, x0, t, z0); seg(x1, y0, z0, x1, t, z0); seg(x1, y0, z1, x1, t, z1); seg(x0, y0, z1, x0, t, z1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  return new THREE.LineSegments(g, lineMat);
+}
+const cache = {};
+let cur = null, style = 0, hscale = 1, anim = null, labelEls = [], labelPts = [];
+
+async function getArea(id) {
+  if (cache[id]) return cache[id];
+  // Each area's data is a small script (<id>.data.js) rather than a fetched file,
+  // so the page also works when opened straight from disk (file://).
+  status.textContent = `Loading ${AREAS[id].short}…`;
+  const loaded = await new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = id + ".data.js";
+    el.onload = () => (window.MUMBAI_AREAS || {})[id] ? resolve(window.MUMBAI_AREAS[id]) : reject(new Error("no data in " + el.src));
+    el.onerror = () => reject(new Error("could not load " + el.src));
+    document.head.appendChild(el);
+  });
+  const meta = loaded.meta, bin = atob(loaded.data);
+  const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const rec = new Uint16Array(buf.buffer);
+  const n = meta.count, sea = meta.sea, floor = meta.floor - sea;
+  const main = new THREE.InstancedMesh(box, solidMat, n);
+  const roofs = new THREE.InstancedMesh(box, roofMat, n);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+  const street = [], model = [], isB = [], boxes = [];
+  let k = 0, r = 0;
+  const roofIdx = [];
+  for (let i = 0; i < n; i++) {
+    const a = rec[i*7], z = rec[i*7+1], w = rec[i*7+2], d = rec[i*7+3], h = rec[i*7+4], ci = rec[i*7+5], bid = rec[i*7+6];
+    if (!h) continue;
+    const name = meta.names[ci], hash = bid ? (Math.imul(bid, 2654435761) >>> 7) : ((a * 73856093 ^ z * 19349663) >>> 0);
+    const top = h + 1 - sea;
+    p.set(meta.x0 + a + w / 2, (top + floor) / 2, meta.z0 + z + d / 2); s.set(w, top - floor, d);
+    main.setMatrixAt(k, m4.compose(p, q, s));
+    street.push(streetColour(name, hash)); model.push(meta.colors[ci]); isB.push(!!bid);
+    k++;
+    if (name.endsWith("glazed_terracotta")) {
+      p.set(meta.x0 + a + w / 2, top + 0.15, meta.z0 + z + d / 2); s.set(w + 0.02, 0.3, d + 0.02);
+      roofs.setMatrixAt(r, m4.compose(p, q, s));
+      roofs.setColorAt(r, c.set(hash % 11 === 0 ? ROOFS[4] : ROOFS[hash % 4])); r++;
+      boxes.push(p.x, top, p.z, w, d);
+    }
+  }
+  main.count = k; roofs.count = r;
+  main.castShadow = main.receiveShadow = roofs.receiveShadow = true;
+  const area = {meta, main, roofs, street, model, isB, boxes, floor, lines: null,
+    cx: meta.x0 + meta.w / 2, cz: meta.z0 + meta.d / 2, half: Math.max(meta.w, meta.d) / 2};
+  paint(area); cache[id] = area; return area;
+}
+function paint(area) {
+  const c = new THREE.Color();
+  for (let i = 0; i < area.main.count; i++) {
+    if (style === 1) c.setRGB(area.model[i][0] / 255, area.model[i][1] / 255, area.model[i][2] / 255);
+    else if (style === 2) c.set(area.isB[i] ? "#ffffff" : "#e4e9ee");
+    else { const v = area.street[i]; c.set(v || "#b9b1a3"); }
+    area.main.setColorAt(i, c);
+  }
+  area.main.instanceColor.needsUpdate = true;
+  area.roofs.visible = style === 0;
+  if (style === 2 && !area.lines) { area.lines = edges(area); group.add(area.lines); }
+  if (area.lines) area.lines.visible = style === 2;
+  area.main.castShadow = style !== 2;
+  scene.background = style === 2 ? new THREE.Color("#f2f5f8") : sky;
+  const keys = KEYS[style];
+  $("keys").innerHTML = keys ? keys.map(([t, v]) => {
+    const rgb = v.startsWith("#") ? v : `rgb(${(area.meta.colors[area.meta.names.indexOf(v)] || [0, 0, 0]).join(",")})`;
+    return `<span><i style="background:${rgb}"></i>${esc(t)}</span>`; }).join("") : "";
+}
+
+async function show(id, camName) {
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-pressed", b.dataset.a === id);
+  status.style.display = "grid";
+  const area = await getArea(id);
+  status.style.display = "none";
+  group.clear(); group.add(area.main, area.roofs); if (area.lines) group.add(area.lines);
+  cur = {id, area}; paint(area); applyHeight();
+  sun.position.set(area.cx - 400, 650, area.cz + 380); sun.target.position.set(area.cx, 0, area.cz);
+  Object.assign(sun.shadow.camera, {left: -area.half - 60, right: area.half + 60, top: area.half + 60, bottom: -area.half - 60, near: 10, far: 2500});
+  sun.shadow.camera.updateProjectionMatrix();
+  labelEls.forEach(e => e.remove());
+  labelEls = AREAS[id].labels.map(([t]) => { const e = document.createElement("div"); e.className = "lab"; e.textContent = t; view.append(e); return e; });
+  labelPts = AREAS[id].labels.map(([, x, z]) => new THREE.Vector3(x + .5, 0, z + .5));
+  $("cams").innerHTML = "<span>View</span>" + Object.keys(AREAS[id].cams).map((c, i) => `<button data-c="${esc(c)}" aria-pressed="${i === 0}">${esc(c)}</button>`).join("");
+  go(camName || Object.keys(AREAS[id].cams)[0], true);
+}
+function go(name, instant) {
+  for (const b of document.querySelectorAll("#cams button")) b.setAttribute("aria-pressed", b.dataset.c === name);
+  const [pp, tt] = AREAS[cur.id].cams[name];
+  const to = [new THREE.Vector3(...pp), new THREE.Vector3(...tt)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (instant || reduce) { cam.position.copy(to[0]); ctl.target.copy(to[1]); anim = null; }
+  else anim = {from: [cam.position.clone(), ctl.target.clone()], to, t0: performance.now()};
+}
+function applyHeight() { group.scale.y = Math.max(0.02, hscale); }
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.a); });
+$("mapbox").addEventListener("click", e => { const b = e.target.closest(".pin"); if (b) { show(b.dataset.a); view.scrollIntoView({behavior: "smooth", block: "center"}); } });
+$("cams").addEventListener("click", e => { const b = e.target.closest("button"); if (b && cur) go(b.dataset.c); });
+$("styles").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  style = +b.dataset.s;
+  for (const x of document.querySelectorAll("#styles button")) x.setAttribute("aria-pressed", x === b);
+  if (cur) paint(cur.area);
+});
+$("hgt").addEventListener("input", e => { hscale = e.target.value / 100; $("hout").textContent = e.target.value + "%"; applyHeight(); });
+
+const ro = new ResizeObserver(() => { const {clientWidth: w, clientHeight: h} = view; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); });
+ro.observe(view);
+const v = new THREE.Vector3();
+renderer.setAnimationLoop(now => {
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / 1100), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    cam.position.lerpVectors(anim.from[0], anim.to[0], e); ctl.target.lerpVectors(anim.from[1], anim.to[1], e);
+    if (k === 1) anim = null;
+  }
+  ctl.update(); renderer.render(scene, cam);
+  const W = view.clientWidth, H = view.clientHeight;
+  labelPts.forEach((p, i) => {
+    p.y = 16 * group.scale.y + 4; v.copy(p).project(cam);
+    const ok = v.z < 1 && Math.abs(v.x) < .98 && Math.abs(v.y) < .98;
+    labelEls[i].style.display = ok ? "block" : "none";
+    if (ok) labelEls[i].style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-130%)`;
+  });
+});
+show("girgaon").catch(err => { status.style.display = "grid"; status.textContent = "The 3D model could not load."; console.error(err); });
+}
+}
+</script>
+</body>
+</html>
